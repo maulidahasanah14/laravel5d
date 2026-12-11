@@ -1,58 +1,176 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Flagboard: CTF Competition Management Platform
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Flagboard adalah platform manajemen kompetisi **Capture The Flag (CTF)** berbasis **Laravel**, **Blade**, dan **Tailwind CSS**. Platform ini mengelola kompetisi, tim peserta, soal (challenge), hint, dan pengumpulan flag beserta skornya.
 
-## About Laravel
+| | |
+|---|---|
+| **Mahasiswa** | Maulida Hasanah |
+| **NPM** | 2410010242 |
+| **Kelas** | TI 5D REG BJB |
+| **Repository** | [maulidahasanah14/laravel5d](https://github.com/maulidahasanah14/laravel5d) |
+| **Fase saat ini** | P01: Database Design and Table Relationships |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.2+ dan Laravel
+- Blade + Tailwind CSS
+- MySQL / MariaDB
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Daftar Tabel (13 tabel)
 
-## Learning Laravel
+| No | Tabel | Keterangan |
+|---|---|---|
+| 1 | `users` | Akun pengguna (admin dan peserta) |
+| 2 | `profiles` | Data profil tambahan setiap user |
+| 3 | `teams` | Tim peserta kompetisi |
+| 4 | `team_user` | Pivot anggota tim (user ↔ team) |
+| 5 | `competitions` | Event kompetisi CTF |
+| 6 | `competition_team` | Pivot pendaftaran tim ke kompetisi |
+| 7 | `categories` | Kategori soal (Web, Crypto, Forensic, dll.) |
+| 8 | `challenges` | Soal CTF beserta flag dan poin |
+| 9 | `challenge_files` | Lampiran file untuk soal |
+| 10 | `hints` | Petunjuk soal (bisa berbayar poin) |
+| 11 | `hint_team` | Pivot hint yang sudah dibuka tim |
+| 12 | `submissions` | Pivot jawaban flag tim untuk soal |
+| 13 | `announcements` | Pengumuman di dalam kompetisi |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Entity Relationship Diagram
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```mermaid
+erDiagram
+    USERS ||--|| PROFILES : "has one"
+    USERS }o--o{ TEAMS : "member of (team_user)"
+    TEAMS }o--o{ COMPETITIONS : "registers (competition_team)"
+    COMPETITIONS ||--o{ CHALLENGES : "has many"
+    COMPETITIONS ||--o{ ANNOUNCEMENTS : "has many"
+    CATEGORIES ||--o{ CHALLENGES : "has many"
+    CHALLENGES ||--o{ CHALLENGE_FILES : "has many"
+    CHALLENGES ||--o{ HINTS : "has many"
+    TEAMS }o--o{ CHALLENGES : "submits (submissions)"
+    TEAMS }o--o{ HINTS : "unlocks (hint_team)"
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+    USERS {
+        bigint id PK
+        string name
+        string email
+        string password
+        enum role "admin, participant"
+        timestamps created_at
+    }
+    PROFILES {
+        bigint id PK
+        bigint user_id FK
+        string institution
+        string avatar
+        text bio
+    }
+    TEAMS {
+        bigint id PK
+        string name
+        string invite_code
+        bigint captain_id FK
+    }
+    TEAM_USER {
+        bigint team_id FK
+        bigint user_id FK
+        timestamp joined_at
+    }
+    COMPETITIONS {
+        bigint id PK
+        string title
+        text description
+        datetime start_at
+        datetime end_at
+        enum status "draft, running, finished"
+    }
+    COMPETITION_TEAM {
+        bigint competition_id FK
+        bigint team_id FK
+        timestamp registered_at
+    }
+    CATEGORIES {
+        bigint id PK
+        string name
+    }
+    CHALLENGES {
+        bigint id PK
+        bigint competition_id FK
+        bigint category_id FK
+        string title
+        text description
+        string flag_hash
+        int points
+    }
+    CHALLENGE_FILES {
+        bigint id PK
+        bigint challenge_id FK
+        string file_path
+    }
+    HINTS {
+        bigint id PK
+        bigint challenge_id FK
+        text content
+        int cost
+    }
+    HINT_TEAM {
+        bigint hint_id FK
+        bigint team_id FK
+        timestamp unlocked_at
+    }
+    SUBMISSIONS {
+        bigint id PK
+        bigint team_id FK
+        bigint challenge_id FK
+        bigint user_id FK
+        string submitted_flag
+        boolean is_correct
+        timestamp submitted_at
+    }
+    ANNOUNCEMENTS {
+        bigint id PK
+        bigint competition_id FK
+        string title
+        text body
+    }
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Jenis Relasi
 
-## Contributing
+| Jenis relasi | Contoh di Flagboard | Eloquent |
+|---|---|---|
+| One-to-One | `users` → `profiles` | `hasOne` / `belongsTo` |
+| One-to-Many | `competitions` → `challenges`, `challenges` → `hints` | `hasMany` / `belongsTo` |
+| Many-to-Many | `users` ↔ `teams` lewat `team_user` | `belongsToMany` |
+| Many-to-Many + data pivot | `teams` ↔ `competitions` (`registered_at`), `teams` ↔ `challenges` (`is_correct`, `submitted_at`), `teams` ↔ `hints` (`unlocked_at`) | `belongsToMany()->withPivot()` |
+| Has-Many-Through | `competitions` → `challenges` → `submissions` | `hasManyThrough` |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Dokumentasi
 
-## Code of Conduct
+- ERD lengkap: [`docs/database/erd.md`](docs/database/erd.md)
+- Progress report: [`docs/progress/P01-database-design.md`](docs/progress/P01-database-design.md)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Progress per Fase
 
-## Security Vulnerabilities
+| Fase | Branch | Status |
+|---|---|---|
+| P01 Database Design | `feature/p01-database-design` | 🚧 In progress |
+| P02 Application | `feature/p02-application` | ⏳ Belum |
+| P03 UI and Features | `feature/p03-ui-and-features` | ⏳ Belum |
+| P04 Dashboard and CRUD | `feature/p04-dashboard-and-crud` | ⏳ Belum |
+| P05 Auth, Reports, Scheduler | `feature/p05-auth-reports-scheduler` | ⏳ Belum |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Menjalankan Proyek
+
+```bash
+git clone https://github.com/maulidahasanah14/laravel5d.git
+cd laravel5d
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Proyek ini dibangun di atas framework Laravel yang berlisensi [MIT](https://opensource.org/licenses/MIT).
