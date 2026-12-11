@@ -1,6 +1,6 @@
-# Flagboard: CTF Competition Management Platform
+# PenyewaanCamp: Sistem Informasi Penyewaan Alat Camping
 
-Flagboard adalah platform manajemen kompetisi **Capture The Flag (CTF)** berbasis **Laravel**, **Blade**, dan **Tailwind CSS**. Platform ini mengelola kompetisi, tim peserta, soal (challenge), hint, dan pengumpulan flag beserta skornya.
+PenyewaanCamp adalah aplikasi web penyewaan alat camping berbasis **Laravel**, **Blade**, dan **Tailwind CSS**. Aplikasi ini mengelola data alat dan paket sewa, transaksi penyewaan, pembayaran, pengembalian alat beserta denda keterlambatan, serta ulasan dari penyewa.
 
 | | |
 |---|---|
@@ -16,133 +16,132 @@ Flagboard adalah platform manajemen kompetisi **Capture The Flag (CTF)** berbasi
 - Blade + Tailwind CSS
 - MySQL / MariaDB
 
-## Daftar Tabel (13 tabel)
+## Daftar Tabel (12 tabel)
 
 | No | Tabel | Keterangan |
 |---|---|---|
-| 1 | `users` | Akun pengguna (admin dan peserta) |
-| 2 | `profiles` | Data profil tambahan setiap user |
-| 3 | `teams` | Tim peserta kompetisi |
-| 4 | `team_user` | Pivot anggota tim (user ↔ team) |
-| 5 | `competitions` | Event kompetisi CTF |
-| 6 | `competition_team` | Pivot pendaftaran tim ke kompetisi |
-| 7 | `categories` | Kategori soal (Web, Crypto, Forensic, dll.) |
-| 8 | `challenges` | Soal CTF beserta flag dan poin |
-| 9 | `challenge_files` | Lampiran file untuk soal |
-| 10 | `hints` | Petunjuk soal (bisa berbayar poin) |
-| 11 | `hint_team` | Pivot hint yang sudah dibuka tim |
-| 12 | `submissions` | Pivot jawaban flag tim untuk soal |
-| 13 | `announcements` | Pengumuman di dalam kompetisi |
+| 1 | `users` | Akun pengguna (admin dan penyewa) |
+| 2 | `profiles` | Data diri penyewa (NIK, alamat, no. HP, foto KTP) |
+| 3 | `categories` | Kategori alat (tenda, carrier, alat masak, sleeping bag, dll.) |
+| 4 | `equipment` | Data alat camping beserta stok dan harga sewa per hari |
+| 5 | `equipment_images` | Foto-foto alat camping |
+| 6 | `packages` | Paket sewa (misalnya Paket Hemat 2 Orang) |
+| 7 | `equipment_package` | Pivot isi paket (alat ↔ paket) |
+| 8 | `rentals` | Transaksi penyewaan |
+| 9 | `equipment_rental` | Pivot detail alat yang disewa per transaksi |
+| 10 | `payments` | Pembayaran transaksi (DP dan pelunasan) |
+| 11 | `returns` | Pengembalian alat (kondisi dan denda) |
+| 12 | `reviews` | Ulasan penyewa terhadap alat |
 
 ## Entity Relationship Diagram
 
 ```mermaid
 erDiagram
     USERS ||--|| PROFILES : "has one"
-    USERS }o--o{ TEAMS : "member of (team_user)"
-    TEAMS }o--o{ COMPETITIONS : "registers (competition_team)"
-    COMPETITIONS ||--o{ CHALLENGES : "has many"
-    COMPETITIONS ||--o{ ANNOUNCEMENTS : "has many"
-    CATEGORIES ||--o{ CHALLENGES : "has many"
-    CHALLENGES ||--o{ CHALLENGE_FILES : "has many"
-    CHALLENGES ||--o{ HINTS : "has many"
-    TEAMS }o--o{ CHALLENGES : "submits (submissions)"
-    TEAMS }o--o{ HINTS : "unlocks (hint_team)"
+    USERS ||--o{ RENTALS : "makes"
+    CATEGORIES ||--o{ EQUIPMENT : "has many"
+    EQUIPMENT ||--o{ EQUIPMENT_IMAGES : "has many"
+    PACKAGES }o--o{ EQUIPMENT : "contains (equipment_package)"
+    RENTALS }o--o{ EQUIPMENT : "rents (equipment_rental)"
+    RENTALS ||--o{ PAYMENTS : "has many"
+    RENTALS ||--o| RETURNS : "has one"
+    USERS }o--o{ EQUIPMENT : "reviews (reviews)"
 
     USERS {
         bigint id PK
         string name
         string email
         string password
-        enum role "admin, participant"
-        timestamps created_at
+        enum role "admin, customer"
     }
     PROFILES {
         bigint id PK
         bigint user_id FK
-        string institution
-        string avatar
-        text bio
-    }
-    TEAMS {
-        bigint id PK
-        string name
-        string invite_code
-        bigint captain_id FK
-    }
-    TEAM_USER {
-        bigint team_id FK
-        bigint user_id FK
-        timestamp joined_at
-    }
-    COMPETITIONS {
-        bigint id PK
-        string title
-        text description
-        datetime start_at
-        datetime end_at
-        enum status "draft, running, finished"
-    }
-    COMPETITION_TEAM {
-        bigint competition_id FK
-        bigint team_id FK
-        timestamp registered_at
+        string nik
+        string phone
+        text address
+        string id_card_photo
     }
     CATEGORIES {
         bigint id PK
         string name
+        string slug
     }
-    CHALLENGES {
+    EQUIPMENT {
         bigint id PK
-        bigint competition_id FK
         bigint category_id FK
-        string title
+        string name
         text description
-        string flag_hash
-        int points
+        int stock
+        decimal price_per_day
+        enum condition "good, minor_damage, broken"
     }
-    CHALLENGE_FILES {
+    EQUIPMENT_IMAGES {
         bigint id PK
-        bigint challenge_id FK
-        string file_path
+        bigint equipment_id FK
+        string image_path
     }
-    HINTS {
+    PACKAGES {
         bigint id PK
-        bigint challenge_id FK
-        text content
-        int cost
+        string name
+        decimal price_per_day
     }
-    HINT_TEAM {
-        bigint hint_id FK
-        bigint team_id FK
-        timestamp unlocked_at
+    EQUIPMENT_PACKAGE {
+        bigint package_id FK
+        bigint equipment_id FK
+        int quantity
     }
-    SUBMISSIONS {
+    RENTALS {
         bigint id PK
-        bigint team_id FK
-        bigint challenge_id FK
         bigint user_id FK
-        string submitted_flag
-        boolean is_correct
-        timestamp submitted_at
+        string rental_code
+        date start_date
+        date end_date
+        decimal total_price
+        enum status "pending, ongoing, returned, cancelled"
     }
-    ANNOUNCEMENTS {
+    EQUIPMENT_RENTAL {
+        bigint rental_id FK
+        bigint equipment_id FK
+        int quantity
+        decimal price_per_day
+        decimal subtotal
+    }
+    PAYMENTS {
         bigint id PK
-        bigint competition_id FK
-        string title
-        text body
+        bigint rental_id FK
+        decimal amount
+        enum method "cash, transfer, ewallet"
+        enum type "dp, full"
+        timestamp paid_at
+    }
+    RETURNS {
+        bigint id PK
+        bigint rental_id FK
+        date returned_at
+        int late_days
+        decimal late_fee
+        text condition_notes
+    }
+    REVIEWS {
+        bigint id PK
+        bigint user_id FK
+        bigint equipment_id FK
+        tinyint rating
+        text comment
+        timestamp reviewed_at
     }
 ```
 
 ## Jenis Relasi
 
-| Jenis relasi | Contoh di Flagboard | Eloquent |
+| Jenis relasi | Contoh di PenyewaanCamp | Eloquent |
 |---|---|---|
-| One-to-One | `users` → `profiles` | `hasOne` / `belongsTo` |
-| One-to-Many | `competitions` → `challenges`, `challenges` → `hints` | `hasMany` / `belongsTo` |
-| Many-to-Many | `users` ↔ `teams` lewat `team_user` | `belongsToMany` |
-| Many-to-Many + data pivot | `teams` ↔ `competitions` (`registered_at`), `teams` ↔ `challenges` (`is_correct`, `submitted_at`), `teams` ↔ `hints` (`unlocked_at`) | `belongsToMany()->withPivot()` |
-| Has-Many-Through | `competitions` → `challenges` → `submissions` | `hasManyThrough` |
+| One-to-One | `users` → `profiles`, `rentals` → `returns` | `hasOne` / `belongsTo` |
+| One-to-Many | `categories` → `equipment`, `users` → `rentals`, `rentals` → `payments`, `equipment` → `equipment_images` | `hasMany` / `belongsTo` |
+| Many-to-Many | `packages` ↔ `equipment` lewat `equipment_package` | `belongsToMany` |
+| Many-to-Many + data pivot | `rentals` ↔ `equipment` (`quantity`, `price_per_day`, `subtotal`), `users` ↔ `equipment` lewat `reviews` (`rating`, `comment`, `reviewed_at`) | `belongsToMany()->withPivot()` |
+| Has-Many-Through | `users` → `rentals` → `payments` | `hasManyThrough` |
 
 ## Dokumentasi
 
