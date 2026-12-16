@@ -8,7 +8,7 @@ PenyewaanCamp adalah aplikasi web penyewaan alat camping berbasis **Laravel**, *
 | **NPM** | 2410010242 |
 | **Kelas** | TI 5D REG BJB |
 | **Repository** | [maulidahasanah14/laravel5d](https://github.com/maulidahasanah14/laravel5d) |
-| **Fase saat ini** | P01: Database Design and Table Relationships |
+| **Fase saat ini** | P02: Application (migration, model, seeder) |
 
 ## Tech Stack
 
@@ -146,14 +146,15 @@ erDiagram
 ## Dokumentasi
 
 - ERD lengkap: [`docs/database/erd.md`](docs/database/erd.md)
-- Progress report: [`docs/progress/P01-database-design.md`](docs/progress/P01-database-design.md)
+- Progress report P01: [`docs/progress/P01-database-design.md`](docs/progress/P01-database-design.md)
+- Progress report P02: [`docs/progress/P02-application.md`](docs/progress/P02-application.md)
 
 ## Progress per Fase
 
 | Fase | Branch | Status |
 |---|---|---|
 | P01 Database Design | `feature/p01-database-design` | 🚧 In progress |
-| P02 Application | `feature/p02-application` | ⏳ Belum |
+| P02 Application | `feature/p02-application` | 🚧 In progress |
 | P03 UI and Features | `feature/p03-ui-and-features` | ⏳ Belum |
 | P04 Dashboard and CRUD | `feature/p04-dashboard-and-crud` | ⏳ Belum |
 | P05 Auth, Reports, Scheduler | `feature/p05-auth-reports-scheduler` | ⏳ Belum |
@@ -167,6 +168,8 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
+php artisan db:seed --class=CampSeeder
+php artisan camp:check
 php artisan serve
 ```
 
